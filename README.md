@@ -26,7 +26,7 @@ Real transactions from a UK online gift retailer, **1,067,371 invoice lines, Dec
 
 ## Run it
 ```bash
-pip install -r requirements.txt
+pip install -r requirements-pipeline.txt
 python fetch_data.py          # downloads the UCI file, writes online_retail_II.csv
 python pipeline.py            # writes data/summary.json and docs/data/summary.json
 python -m unittest tests.test_pipeline -v   # 12 tests
@@ -46,3 +46,6 @@ See `screenshots/` (phone width, 390px).
 
 # بالعربي
 تحليل مبيعات متجر هدايا بريطاني حقيقي: مليون سطر فاتورة من ديسمبر 2009 لديسمبر 2011. اللوحة الحية فوق بتفلتر بالدولة والشهر، وبتقسم العملاء بطريقة RFM لـ 7 شرائح، وبتورّي الاحتفاظ بالعملاء والإيراد حسب اليوم والساعة. كل رقم بيتحسب في `pipeline.py` وبيتراجع في 12 اختبار، منهم اختبارات بتعيد الحساب من الملف الخام بدون pandas.
+
+## Live API
+The live app (FastAPI on Vercel, `requirements.txt`) serves the numbers `pipeline.py` writes, with CSV downloads under `/api/*.csv` and docs at `/docs`.
