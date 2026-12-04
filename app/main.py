@@ -67,6 +67,7 @@ def rfm_csv():
 
 
 MONTH_KEYS = [m_["m"] for m_ in S["monthly"]]
+PAGE = PAGE.replace("{months}", "".join("<option>%s</option>" % m_ for m_ in MONTH_KEYS))
 
 
 class NoteIn(BaseModel):
