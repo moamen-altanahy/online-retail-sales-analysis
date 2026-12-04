@@ -47,3 +47,4 @@ footer a{color:var(--pri)}
 .bar-row .tr{flex:1;background:#eef2f7;border-radius:6px;height:16px;overflow:hidden}
 .bar-row .fl{height:100%;background:var(--pri);border-radius:6px}
 .bar-row .vv{min-width:62px;text-align:end;font-variant-numeric:tabular-nums}
+td.n,th.n{direction:ltr}
