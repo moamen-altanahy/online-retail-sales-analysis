@@ -7,6 +7,10 @@ import os
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, Response
 
+from fastapi import HTTPException
+from pydantic import BaseModel
+
+from . import notes
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "summary.json")
@@ -60,3 +64,33 @@ def countries_csv():
 def rfm_csv():
     return _csv("rfm.csv", ["customer_id", "recency_days", "frequency", "monetary", "r", "f", "m", "segment", "country"],
                 S["rfm"])
+
+
+MONTH_KEYS = [m_["m"] for m_ in S["monthly"]]
+
+
+class NoteIn(BaseModel):
+    month: str
+    body: str
+
+
+@app.get("/api/notes")
+def get_notes(month: str = ""):
+    if not notes.enabled():
+        raise HTTPException(503, "database not configured")
+    return {"notes": notes.list_notes(month if month in MONTH_KEYS else None)}
+
+
+@app.post("/api/notes", status_code=201)
+def post_note(n: NoteIn):
+    if not notes.enabled():
+        raise HTTPException(503, "database not configured")
+    body = " ".join(n.body.split())
+    if n.month not in MONTH_KEYS:
+        raise HTTPException(400, "unknown month")
+    if len(body) < 3 or len(body) > notes.NOTE_MAX:
+        raise HTTPException(400, "note must be 3 to %d characters" % notes.NOTE_MAX)
+    row = notes.add_note(n.month, body)
+    if row is None:
+        raise HTTPException(429, "note limit reached")
+    return row
