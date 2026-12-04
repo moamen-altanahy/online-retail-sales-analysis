@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحليل مبيعات التجزئة الإلكترونية | Online Retail II Sales Analysis</title>
+<link rel="stylesheet" href="kit.css"></head><body>
+<header class="top"><div class="wrap">
+<div class="bar"><span style="font-size:12px;letter-spacing:1.5px;opacity:.8">PROJECT 09 · PYTHON · PANDAS</span>
+<span><button class="pill" id="lang">English</button> <a class="pill" href="https://github.com/moamen-altanahy/online-retail-sales-analysis">GitHub</a></span></div>
+<h1 data-ar="تحليل مبيعات متجر تجزئة حقيقي: مليون فاتورة بند" data-en="Real retail sales analysis: 1M invoice lines"></h1>
+<p id="sub"></p></div></header>
+<nav class="tabs"><div class="wrap">
+<button data-tab="ov" data-ar="نظرة عامة" data-en="Overview"></button>
+<button data-tab="rfm" data-ar="العملاء RFM" data-en="Customers RFM"></button>
+<button data-tab="coh" data-ar="الاحتفاظ بالعملاء" data-en="Retention"></button>
+<button data-tab="tm" data-ar="التوقيت" data-en="Timing"></button>
+<button data-tab="me" data-ar="المنهجية" data-en="Method"></button></div></nav>
+<main>
+<section class="sec" id="ov"><div class="filters" id="f-ov"></div><div class="grid kpis" id="k-ov"></div>
+<div class="card"><h3 data-ar="الإيراد الشهري والمرتجعات" data-en="Monthly revenue and returns"></h3><div id="c-month"></div></div>
+<div class="grid two"><div class="card"><h3 data-ar="أعلى 10 منتجات بالإيراد" data-en="Top 10 products by revenue"></h3><div id="c-prod"></div></div>
+<div class="card"><h3 data-ar="أعلى الدول (اضغط لتصفية)" data-en="Top countries (tap to filter)"></h3><div id="c-ctry"></div></div></div>
+<div class="card note" id="insight"></div></section>
+<section class="sec" id="rfm"><div class="card note" data-ar="كل عميل يتقيّم من 1 لـ 5 في ثلاث حاجات: آخر شراء (R)، عدد الفواتير (F)، إجمالي الإنفاق (M). الشريحة بتتحدد من R و F. اضغط على شريحة تفلتر الجدول." data-en="Each customer is scored 1 to 5 on Recency (R), Frequency (F) and Monetary (M). The segment comes from R and F. Tap a segment to filter the table."></div>
+<div class="grid kpis" id="k-seg"></div>
+<div class="card"><h3 data-ar="إيراد كل شريحة" data-en="Revenue by segment"></h3><div id="c-seg"></div></div>
+<div class="card"><div class="filters" id="f-rfm"></div><div id="t-rfm"></div></div></section>
+<section class="sec" id="coh"><div class="card"><h3 data-ar="نسبة العملاء اللي رجعوا اشتروا بعد شهر الشراء الأول" data-en="Share of customers who came back after their first-purchase month"></h3><div class="note" data-ar="الصف = شهر أول شراء، العمود = عدد الشهور بعدها. اضغط على أي خلية." data-en="Row = first-purchase month, column = months since. Tap any cell."></div><div id="c-coh"></div></div>
+<div class="card"><h3 data-ar="متوسط الاحتفاظ بعد N شهر" data-en="Average retention after N months"></h3><div id="c-ret"></div></div></section>
+<section class="sec" id="tm"><div class="card"><h3 data-ar="الإيراد حسب اليوم والساعة" data-en="Revenue by weekday and hour"></h3><div class="note" data-ar="الأعمدة = الساعة (0-23)، الصفوف = أيام الأسبوع. الغامق = إيراد أكبر." data-en="Columns = hour (0-23), rows = weekday. Darker = more revenue."></div><div id="c-heat"></div></div>
+<div class="card"><h3 data-ar="الإيراد حسب اليوم" data-en="Revenue by weekday"></h3><div id="c-wd"></div></div></section>
+<section class="sec" id="me"><div class="card" id="m-clean"></div><div class="card note" id="m-method"></div></section>
+</main>
+<footer id="foot"></footer>
+<script src="kit.js"></script><script src="app.js"></script></body></html>
