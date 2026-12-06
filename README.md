@@ -2,6 +2,8 @@
 
 **Live dashboard:** https://moamen-altanahy.github.io/online-retail-sales-analysis/ (Arabic / English, works on a phone)
 
+**API and database:** https://online-retail-sales-analysis-nine.vercel.app/docs — the same numbers served as JSON and CSV (/api/summary, /api/monthly.csv, /api/countries.csv, /api/rfm.csv), with the analyst notes stored in Postgres.
+
 Real transactions from a UK online gift retailer, **1,067,371 invoice lines, Dec 2009 to Dec 2011**. The question: where does the revenue come from, who are the customers worth keeping, and when do they buy?
 
 | Number | Value |
