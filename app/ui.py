@@ -33,3 +33,114 @@ _NJS = ("(function(){"
 PAGE = PAGE.replace('<div class="row" id="dls"></div>',
                     '<div class="row" id="dls"></div>' + _NHTML + _NCSS, 1)
 PAGE = PAGE.replace('</script>', _NJS + '</script>', 1)
+
+# Charts: inline SVG drawn from the same /api/summary payload, no external library.
+_CHTML = ('<section id="charts">'
+         '<h2>\u0627\u0644\u0625\u064a\u0631\u0627\u062f \u0627\u0644\u0634\u0647\u0631\u064a \u0648\u0627\u0644\u0645\u0631\u062a\u062c\u0639\u0627\u062a</h2>'
+         '<div class="cbox" id="c-monthly"></div>'
+         '<h2>\u0634\u0631\u0627\u0626\u062d \u0627\u0644\u0639\u0645\u0644\u0627\u0621 RFM</h2>'
+         '<div class="cbox" id="c-seg"></div>'
+         '</section>')
+
+_CCSS = ("<style>"
+        ".cbox{background:#fff;border:1px solid #e2e8ee;border-radius:10px;padding:10px;margin-bottom:14px}"
+        ".cbox svg.chart{display:block;width:100%;height:auto}"
+        ".cbox svg.chart text{font-family:Tahoma,'Segoe UI',Arial,sans-serif;font-size:10px;fill:#41505f}"
+        ".clegend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:#41505f;margin-top:6px}"
+        ".clegend b{font-weight:700}"
+        "</style>")
+
+_CJS = r"""
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  var SEGAR={"Champions":"الأبطال","Loyal":"أوفياء","New / Promising":"جدد واعدون","Can't lose":"لا نخسرهم","At risk":"في خطر","Hibernating":"خاملون","Need attention":"يحتاجون اهتمام"};
+  var SEGC={"Champions":"#0d6b5c","Loyal":"#0f8571","New / Promising":"#2aa189","Can't lose":"#b3352b","At risk":"#c9584a","Hibernating":"#b8860b","Need attention":"#d4a017"};
+  function el(n,a){var e=document.createElementNS(NS,n);for(var k in a){if(a[k]!=null)e.setAttribute(k,a[k]);}return e;}
+  function tx(x,y,s,a){var t=el('text',a||{});t.setAttribute('direction','ltr');t.setAttribute('x',x);t.setAttribute('y',y);t.textContent=s;return t;}
+  function short(v){if(v>=1e6)return (v/1e6).toFixed(1)+'M';if(v>=1e3)return Math.round(v/1e3)+'k';return String(Math.round(v));}
+  function money(v){return Number(v).toLocaleString('en-US',{maximumFractionDigits:0});}
+
+  function monthly(box,d){
+    if(!box)return;
+    var m=d.monthly||[];if(!m.length)return;
+    box.innerHTML='';
+    var W=660,H=290,L=52,R=54,T=28,B=48;
+    var svg=el('svg',{viewBox:'0 0 '+W+' '+H,'class':'chart','role':'img','aria-label':'الإيراد الشهري والمرتجعات'});
+    var revMax=0,retMax=0,i;
+    for(i=0;i<m.length;i++){if(m[i].revenue>revMax)revMax=m[i].revenue;if(m[i].returns>retMax)retMax=m[i].returns;}
+    if(revMax<=0)revMax=1;if(retMax<=0)retMax=1;
+    var pw=W-L-R,ph=H-T-B,bw=pw/m.length;
+    function Yr(v){return T+ph*(1-v/revMax);}
+    function Yt(v){return T+ph*(1-v/retMax);}
+    for(i=0;i<=4;i++){
+      var v=revMax*i/4,y=Yr(v);
+      svg.appendChild(el('line',{x1:L,x2:W-R,y1:y,y2:y,stroke:'#e2e8f0'}));
+      svg.appendChild(tx(L-6,y+4,short(v),{'text-anchor':'end'}));
+      svg.appendChild(tx(W-R+6,y+4,short(retMax*i/4),{'text-anchor':'start',fill:'#b3352b'}));
+    }
+    var pts=[];
+    for(i=0;i<m.length;i++){
+      var x=L+i*bw+bw*0.17,w=bw*0.66,r=m[i].revenue,y0=Yr(0),y1=Yr(r);
+      var rect=el('rect',{x:x,y:Math.min(y0,y1),width:Math.max(1,w),height:Math.max(1,Math.abs(y1-y0)),fill:'#0d6b5c',rx:2});
+      rect.appendChild(el('title')).textContent=m[i].m+' — الإيراد £'+money(r)+' — المرتجعات £'+money(m[i].returns);
+      svg.appendChild(rect);
+      pts.push([x+w/2,Yt(m[i].returns)]);
+      if(i%4===0)svg.appendChild(tx(x+w/2,H-B+16,m[i].m.slice(2),{'text-anchor':'middle'}));
+    }
+    var dpath='',dc='';
+    for(i=0;i<pts.length;i++){dpath+=(i?'L':'M')+pts[i][0].toFixed(1)+' '+pts[i][1].toFixed(1);}
+    svg.appendChild(el('path',{d:dpath,fill:'none',stroke:'#b3352b','stroke-width':2,'stroke-linejoin':'round'}));
+    for(i=0;i<pts.length;i++){
+      var c=el('circle',{cx:pts[i][0],cy:pts[i][1],r:2.6,fill:'#b3352b'});
+      c.appendChild(el('title')).textContent=m[i].m+' — المرتجعات £'+money(m[i].returns);
+      svg.appendChild(c);
+    }
+    svg.appendChild(tx(L,12,'الإيراد £',{'text-anchor':'start'}));
+    svg.appendChild(tx(W-R,12,'المرتجعات £',{'text-anchor':'end',fill:'#b3352b'}));
+    box.appendChild(svg);
+    var lg=document.createElement('div');lg.className='clegend';
+    lg.innerHTML='<span style="color:#0d6b5c">■ <b>الإيراد الشهري</b> (المحور الأيسر)</span><span style="color:#b3352b">— <b>المرتجعات</b> (المحور الأيمن)</span><span>'+m.length+' شهرا، من '+m[0].m+' إلى '+m[m.length-1].m+'</span>';
+    box.appendChild(lg);
+  }
+
+  function segs(box,d){
+    if(!box)return;
+    var sg=d.rfm_segments||{},keys=[],k;
+    for(k in sg){if(sg.hasOwnProperty(k))keys.push(k);}
+    if(!keys.length)return;
+    keys.sort(function(a,b){return sg[b].revenue-sg[a].revenue;});
+    box.innerHTML='';
+    var W=660,rowH=34,T=6,LW=150,B=8;
+    var H=T+keys.length*rowH+B;
+    var svg=el('svg',{viewBox:'0 0 '+W+' '+H,'class':'chart','role':'img','dir':'ltr','aria-label':'RFM segments'});
+    var max=0,i;
+    for(i=0;i<keys.length;i++){if(sg[keys[i]].revenue>max)max=sg[keys[i]].revenue;}
+    if(max<=0)max=1;
+    var barRight=W-LW,barRoom=barRight-10-58;
+    for(i=0;i<keys.length;i++){
+      var s=keys[i],g=sg[s],y=T+i*rowH,len=Math.max(2,barRoom*g.revenue/max);
+      var rect=el('rect',{x:barRight-len,y:y+5,width:len,height:rowH-12,fill:SEGC[s]||'#0d6b5c',rx:3});
+      rect.appendChild(el('title')).textContent=(SEGAR[s]||s)+' - GBP '+money(g.revenue)+' - '+money(g.customers)+' customers';
+      svg.appendChild(rect);
+      svg.appendChild(tx(barRight-len-6,y+rowH/2+2,'£'+short(g.revenue),{'text-anchor':'end','font-size':9}));
+      svg.appendChild(tx(barRight+10,y+rowH/2+2,SEGAR[s]||s,{'text-anchor':'start','font-size':11,fill:'#1c2733'}));
+    }
+    box.appendChild(svg);
+    var lg=document.createElement('div');lg.className='clegend';
+    lg.innerHTML='<span>الأعمدة: إيراد كل شريحة، من الأعلى إيرادا. إجمالي '+money(Object.keys(sg).reduce(function(a,x){return a+sg[x].customers;},0))+' عميلا مسجلا.</span>';
+    box.appendChild(lg);
+  }
+
+  window.__CHART=function(d){
+    try{monthly(document.getElementById('c-monthly'),d);}catch(e){}
+    try{segs(document.getElementById('c-seg'),d);}catch(e){}
+  };
+})();
+"""
+
+PAGE = PAGE.replace('<section id="notes">', _CHTML + '<section id="notes">', 1)
+PAGE = PAGE.replace('</style>', _CCSS + '</style>', 1)
+PAGE = PAGE.replace('  const dl=document.getElementById("dls"); dl.innerHTML="";',
+                    '  if(window.__CHART) window.__CHART(d);\n'
+                    '  const dl=document.getElementById("dls"); dl.innerHTML="";', 1)
+PAGE = PAGE.replace('</script>', _CJS + '</script>', 1)
