@@ -4,13 +4,14 @@ import io
 import json
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, Response
 
 from fastapi import HTTPException
 from pydantic import BaseModel
 
 from . import notes
+from . import hardening
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "summary.json")
@@ -18,6 +19,19 @@ with open(DATA, encoding="utf-8") as fh:
     S = json.load(fh)
 
 app = FastAPI(title="Online Retail II", docs_url="/docs", redoc_url=None)
+
+_WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
+hardening.install(app)
+
+
+def pick_section(data, section):
+    """?section= returns one part of the summary instead of the whole payload."""
+    if not section:
+        return data
+    if section not in data:
+        from fastapi import HTTPException
+        raise HTTPException(400, "unknown section; available: " + ", ".join(sorted(data)))
+    return {section: data[section]}
 
 
 def _csv(name, header, rows):
@@ -40,8 +54,8 @@ def health():
 
 
 @app.get("/api/summary")
-def summary():
-    return S
+def summary(section: str = ""):
+    return pick_section(S, section)
 
 
 @app.get("/api/monthly.csv")
@@ -83,7 +97,10 @@ def get_notes(month: str = ""):
 
 
 @app.post("/api/notes", status_code=201)
-def post_note(n: NoteIn):
+def post_note(n: NoteIn, request: Request):
+    allowed, retry = _WRITE_LIMITER.allow(hardening.client_ip(request))
+    if not allowed:
+        raise HTTPException(429, "Too many writes from this address; try again in %d seconds" % retry)
     if not notes.enabled():
         raise HTTPException(503, "database not configured")
     body = " ".join(n.body.split())

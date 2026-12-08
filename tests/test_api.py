@@ -1,0 +1,67 @@
+"""API tests: headers, gzip, the JSON error shape and the write limiter."""
+
+from fastapi.testclient import TestClient
+
+from app.main import app
+from app import hardening
+
+client = TestClient(app, raise_server_exceptions=False)
+
+
+def test_health_answers_and_carries_a_request_id():
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    assert r.headers["X-Request-ID"]
+
+
+def test_the_caller_request_id_is_echoed():
+    r = client.get("/api/health", headers={"X-Request-ID": "trace-42"})
+    assert r.headers["X-Request-ID"] == "trace-42"
+
+
+def test_security_headers_are_set():
+    h = client.get("/api/health").headers
+    assert h["X-Content-Type-Options"] == "nosniff"
+    assert h["X-Frame-Options"] == "DENY"
+    assert h["Referrer-Policy"] == "same-origin"
+
+
+def test_an_unexpected_error_returns_json_not_html():
+    app.add_api_route("/api/_boom", lambda: 1 / 0, methods=["GET"])
+    try:
+        r = client.get("/api/_boom")
+    finally:
+        app.router.routes = [rt for rt in app.router.routes if getattr(rt, "path", "") != "/api/_boom"]
+    assert r.status_code == 500
+    assert r.json()["error"]["code"] == "server_error"
+    assert r.json()["error"]["request_id"]
+
+
+def test_the_limiter_counts_and_expires():
+    lim = hardening.WindowLimiter(limit=2, window_seconds=60)
+    assert lim.allow("a")[0] is True
+    assert lim.allow("a")[0] is True
+    ok, retry = lim.allow("a")
+    assert ok is False and retry > 0
+    assert lim.allow("b")[0] is True
+
+
+def test_large_json_is_gzipped():
+    r = client.get("/api/summary", headers={"Accept-Encoding": "gzip"})
+    assert r.status_code == 200
+    assert len(r.content) > hardening.GZIP_MIN_BYTES
+    assert r.headers.get("content-encoding") == "gzip"
+
+
+def test_a_section_request_returns_only_that_section():
+    full = client.get("/api/summary").json()
+    name = next(k for k, v in full.items() if isinstance(v, (dict, list)))
+    part = client.get("/api/summary", params={"section": name})
+    assert part.status_code == 200
+    assert set(part.json()) <= {name}
+    assert len(part.content) < len(client.get("/api/summary").content)
+
+
+def test_an_unknown_section_is_rejected():
+    r = client.get("/api/summary", params={"section": "not_a_section"})
+    assert r.status_code == 400
