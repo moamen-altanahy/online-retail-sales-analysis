@@ -32,7 +32,7 @@ svg.chart{direction:ltr;width:100%;height:auto;display:block;touch-action:manipu
 svg text{font-family:inherit}
 .readout{min-height:22px;font-size:13px;color:var(--mut);padding:2px 2px 0}
 .tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
-table{border-collapse:collapse;width:100%;font-size:13.5px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;font-size:13.5px}
 th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:start;white-space:nowrap}
 th{background:#f8fafc;cursor:pointer;position:sticky;top:0;user-select:none}
 td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
