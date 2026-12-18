@@ -20,6 +20,13 @@ counts and drops it. It runs in CI on every push to main.
 The `staging` branch deploys the same code to its own URL with its own database, so production data
 stays clean for the demo.
 
+## D-006 - The dashboard reads the database, not a data file
+Every figure on the page is a SQL query over tables in Postgres. The pipeline artifact
+(data/summary.json) is loaded once by `scripts/seed-aggregates.py` (or by the first request on an empty
+database) and is never read while answering a request; `tests/test_aggregates.py` proves
+both the parity with the published numbers and that the API answers 503 rather than
+falling back to the file when there is no database.
+
 ## Limits of the free tier
 - In-process rate limiter: per instance, not global.
 - No managed database backups: the restore drill is the evidence.
