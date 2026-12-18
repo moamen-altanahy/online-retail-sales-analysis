@@ -137,7 +137,7 @@ def render_status_page(name_en: str, name_ar: str, payload: dict) -> str:
     ci = payload.get("ci") or {}
     live = payload.get("live") or {}
     tests = (ci.get("tests") or {}).get("total") or 0
-    coverage = (ci.get("coverage") or {}).get("lines") or 0
+    coverage = round((ci.get("coverage") or {}).get("lines") or 0, 1)
     p95 = (ci.get("load") or {}).get("p95Ms") or 0
     healthy = live.get("health") == "ok"
     if ci.get("runUrl"):
