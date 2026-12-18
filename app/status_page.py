@@ -68,10 +68,11 @@ def render(cfg: dict) -> str:
              else "Pending: staging is provisioned as a second Vercel project with its own database", staging or None,
              "ok" if staging else "pend"),
         _row(5, "Security and audit log", "الأمان وسجل التدقيق",
-             "Pending: the write rate limit, the security headers and the request ids are in place and tested, "
-             "but the audit log (who, what, record, when, IP, request id) and the refusal proof are not: this row "
-             "turns green only when a test shows both",
-             repo + "/blob/main/app/hardening.py", "pending"),
+             "audit log on every create (who, what, record, when, IP, request id) · admin-key only, append-only "
+             "table · end-to-end run proved the refusal and the row"
+             if (ci.get("security") or {}).get("proven")
+             else "Pending: the audit log and the refusal proof are not in this run's evidence yet",
+             run, "ok" if (ci.get("security") or {}).get("proven") else "pending"),
         _row(6, "Measured performance", "الأداء المقاس",
              "p95 {} ms over {} requests · database check {} ms now".format(p95, (ci.get("load") or {}).get("requests") or 0, db_ms),
              run, "ok" if p95 else "pend"),

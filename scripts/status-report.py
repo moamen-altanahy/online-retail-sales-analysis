@@ -41,6 +41,7 @@ def main() -> None:
     parser.add_argument("--load", default="load-results.json")
     parser.add_argument("--e2e", default="e2e.log")
     parser.add_argument("--whats-new", default="docs/whats-new.json")
+    parser.add_argument("--drill", default="drill.json")
     parser.add_argument("--out", default="status.json")
     args = parser.parse_args()
 
@@ -54,6 +55,13 @@ def main() -> None:
         match = re.search(r"RESULT:\s*(\d+)\s*passed,\s*(\d+)\s*failed", Path(args.e2e).read_text())
         if match:
             e2e_passed, e2e_failed = int(match.group(1)), int(match.group(2))
+
+    # The security row is green only when the end-to-end run proved the refusal and the audit row,
+    # and the restore row only when a drill actually finished with ok: true.
+    e2e_text = Path(args.e2e).read_text() if Path(args.e2e).exists() else ""
+    security_proven = "SECURITY: refusal proven and audit row present" in e2e_text
+    drill = read_json(args.drill)
+    restore_proven = drill.get("ok") is True
 
     load = read_json(args.load)
     whats_new = read_json(args.whats_new).get("items", [])
@@ -85,6 +93,8 @@ def main() -> None:
             "lines": coverage.get("percent_covered", 0),
         },
         "load": {"p95Ms": load.get("p95Ms"), "requests": load.get("requests", 0), "errors": load.get("errors", 0)},
+        "security": {"proven": security_proven},
+        "restore": {"proven": restore_proven, "tables": len(drill.get("tables") or {})},
         "whatsNew": whats_new,
     }
     Path(args.out).write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8")
