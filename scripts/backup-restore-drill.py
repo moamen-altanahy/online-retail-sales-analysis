@@ -40,9 +40,31 @@ def with_db(dsn, name):
     return base + "/" + name
 
 
+def client_major(tool):
+    out = run([tool, "--version"])
+    for token in out.split():
+        if token[:1].isdigit() and "." in token:
+            return int(token.split(".")[0])
+    return None
+
+
+def server_major():
+    return int(psql(url, "show server_version").split(".")[0])
+
+
 tmp = tempfile.mkdtemp()
 dump = os.path.join(tmp, "backup.dump")
 try:
+    # A dump taken with a newer client carries settings the server cannot parse, so the
+    # drill refuses to run on a mismatch instead of reporting a restore failure that is
+    # really an install problem.
+    have, want = client_major("pg_dump"), server_major()
+    report["clientMajor"] = have
+    report["serverMajor"] = want
+    if have != want:
+        raise RuntimeError(
+            "pg_dump is version {} but the server is {}; install postgresql-client-{} and put "
+            "/usr/lib/postgresql/{}/bin first on PATH".format(have, want, want, want))
     run(["pg_dump", url, "-Fc", "-f", dump])
     report["dumpBytes"] = os.path.getsize(dump)
     admin = with_db(url, "postgres")
