@@ -31,6 +31,8 @@ jobs:
       APP_VERSION: '1.2.0'
       GIT_COMMIT: ${{ github.sha }}
       RATE_LIMIT: '100000'
+      # the audit log is read with this key; the e2e suite proves the route refuses without it
+      ADMIN_KEY: 'ci-admin-key-7f3c1d'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -84,7 +86,7 @@ jobs:
           /usr/lib/postgresql/16/bin/pg_dump --version
       - name: Backup and restore drill
         env:
-          DRILL_TABLES: 'retail_notes,retail_month,retail_customer'
+          DRILL_TABLES: 'retail_notes,retail_month,retail_customer,audit_log'
           DRILL_OUT: drill.json
         run: |
           set -eo pipefail
@@ -94,7 +96,8 @@ jobs:
       - name: Status numbers from this run
         run: |
           python scripts/status-report.py --coverage coverage.json --junit junit.xml \
-            --load load-results.json --e2e e2e.log --whats-new docs/whats-new.json --out status.json
+            --load load-results.json --e2e e2e.log --drill drill.json \
+            --whats-new docs/whats-new.json --out status.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

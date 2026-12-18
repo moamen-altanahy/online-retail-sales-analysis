@@ -10,6 +10,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel
 
 from . import aggregates
+from . import audit
 from . import notes
 from . import hardening
 from . import observability as obs
@@ -157,6 +158,13 @@ class NoteIn(BaseModel):
     body: str
 
 
+@app.get("/api/audit")
+def get_audit(request: Request):
+    if not audit.is_admin(request):
+        raise HTTPException(401, "audit log is admin only (X-Admin-Key)")
+    return {"entries": audit.entries()}
+
+
 @app.get("/api/notes")
 def get_notes(month: str = ""):
     if not notes.enabled():
@@ -177,6 +185,8 @@ def post_note(n: NoteIn, request: Request):
     if len(body) < 3 or len(body) > notes.NOTE_MAX:
         raise HTTPException(400, "note must be 3 to %d characters" % notes.NOTE_MAX)
     row = notes.add_note(n.month, body)
+    if row is not None:
+        audit.record(request, "create", "note", row.get("id"), {"month": n.month})
     if row is None:
         raise HTTPException(429, "note limit reached")
     return row

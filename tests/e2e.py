@@ -76,6 +76,27 @@ def test_security_headers():
     assert r.headers.get("x-frame-options") == "DENY", r.headers
 
 
+def test_audit_log():
+    """A create writes an audit row; the route that reads it refuses an outsider."""
+    import os
+
+    post = httpx.post(BASE + "/api/notes", json={"month": "2011-12", "body": "e2e audit probe"},
+                      timeout=20, headers={"X-Request-ID": "e2e-audit"})
+    assert post.status_code == 201, "create answered {}".format(post.status_code)
+    note_id = post.json().get("id")
+    closed = get("/api/audit")
+    assert closed.status_code == 401, "audit without the admin key answered {}".format(closed.status_code)
+    key = os.environ.get("ADMIN_KEY", "")
+    assert key, "ADMIN_KEY is not set for this run"
+    opened = get("/api/audit", headers={"X-Admin-Key": key})
+    assert opened.status_code == 200, "audit with the key answered {}".format(opened.status_code)
+    rows = opened.json().get("entries", [])
+    row = next((r for r in rows if r.get("entity") == "note" and str(r.get("entity_id")) == str(note_id)), None)
+    assert row is not None, "no audit row for the note just created"
+    assert row.get("request_id") and row.get("at"), "audit row without a request id or a timestamp"
+    print("SECURITY: refusal proven and audit row present")
+
+
 for name, fn in [
     ("health checks the database", test_health),
     ("status endpoint carries the CI numbers", test_status),
@@ -85,6 +106,7 @@ for name, fn in [
     ("an unknown route is 404", test_unknown_route_is_404),
     ("the request id is echoed", test_request_id_is_echoed),
     ("the security headers are set", test_security_headers),
+    ("SECURITY: audit row and admin-only read", test_audit_log),
 ]:
     check(name, fn)
 
