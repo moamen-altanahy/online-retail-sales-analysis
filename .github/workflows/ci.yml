@@ -73,10 +73,11 @@ jobs:
           DRILL_OUT: drill.json
         run: |
           set -eo pipefail
-          sudo apt-get update -qq
+          
+          sudo install -d /usr/share/postgresql-common/pgdg && sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc && echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo $VERSION_CODENAME)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list && sudo apt-get update -qq
           # the dump must come from the same major version as the server, or pg_restore
           # chokes on a setting the older server does not know
-          sudo apt-get install -y -qq postgresql-client-16 || sudo apt-get install -y -qq postgresql-client
+          sudo apt-get install -y -qq postgresql-client-16
           export PATH=/usr/lib/postgresql/16/bin:$PATH
           python scripts/backup-restore-drill.py | tee drill.json
       - name: Status numbers from this run
