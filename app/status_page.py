@@ -84,6 +84,12 @@ def render(cfg: dict) -> str:
              else "seed script in the repository; row count unavailable", repo + "/tree/main", "ok" if seed_rows is not None else "pend"),
     ])
 
+    build_commit = os.environ.get("VERCEL_GIT_COMMIT_SHA") or os.environ.get("GIT_COMMIT") or "unknown"
+    lag = ""
+    if ci.get("commit") and not str(build_commit).startswith(str(ci.get("commit"))[:7]):
+        lag = ('<p class="lag">The numbers above come from <code>{}</code> and this page was built from <code>{}</code>. '
+               'That gap is expected: CI commits the numbers back, so a page always trails the run that produced them by one build.</p>'
+               ).format(_esc(str(ci.get("commit"))[:7]), _esc(str(build_commit)[:7]))
     items = "".join("<li>{}</li>".format(_esc(x)) for x in (ci.get("whatsNew") or [])) or "<li>the first CI run fills this list</li>"
 
     return """<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -96,11 +102,12 @@ td.n{{width:26px;color:#5b6b76;font-weight:600}}td.v{{font-weight:600;white-spac
 td.v.ok{{color:#0f766e}}td.v.pend{{color:#8a5a00}}td.v.bad{{color:#b42318}}
 td.e{{text-align:right;white-space:nowrap}}.ar{{display:block;color:#5b6b76;font-size:.82rem;font-weight:400}}
 a{{color:#0f766e}}code{{background:#eef3f4;padding:1px 5px;border-radius:5px}}.note{{color:#5b6b76;font-size:.85rem}}
+.lag{{background:#eef6ff;border:1px solid #cfe0f5;border-radius:10px;padding:10px 12px;margin:12px 0 0;font-size:.84rem;color:#1f3b57}}
 .pend-note{{background:#fff8e6;border:1px solid #f0dca8;border-radius:10px;padding:10px 12px;margin:12px 0 0;font-size:.86rem;color:#6b4b00}}
 </style></head><body><main>
 <a class="note" href="/">&larr; Back to the app</a>
 <h1>Status - {name_en}</h1><p class="note" dir="rtl" lang="ar">{name_ar}</p>
-<section class="card"><table>{rows}</table>
+<section class="card"><table>{rows}</table>{lag}
 <p class="pend-note">A row marked Pending is not done yet and says why. Nothing on this page is typed by hand: the numbers come from
 <code>status.json</code>, which this project's pipeline writes from the run named above, and the live values are read on this request.</p></section>
 <section class="card"><h2 style="font-size:1.05rem;margin:14px 0 6px">What's new / الجديد</h2><ul>{items}</ul></section>

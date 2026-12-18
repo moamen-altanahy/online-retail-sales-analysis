@@ -57,7 +57,9 @@ jobs:
           done
           echo "app did not become healthy"; tail -40 /tmp/app.log; exit 1
       - name: End-to-end suite
-        run: python tests/e2e.py http://127.0.0.1:8000 2>&1 | tee e2e.log
+        run: |
+          set -eo pipefail
+          python tests/e2e.py http://127.0.0.1:8000 2>&1 | tee e2e.log
       - name: Load test (p95 budget 2000 ms)
         env:
           LOAD_URL: http://127.0.0.1:8000/api/summary
@@ -70,6 +72,7 @@ jobs:
           DRILL_TABLES: 'retail_notes'
           DRILL_OUT: drill.json
         run: |
+          set -eo pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq postgresql-client
           python scripts/backup-restore-drill.py | tee drill.json
