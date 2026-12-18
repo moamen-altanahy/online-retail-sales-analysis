@@ -112,7 +112,7 @@ a{{color:#0f766e}}code{{background:#eef3f4;padding:1px 5px;border-radius:5px}}.n
 <code>status.json</code>, which this project's pipeline writes from the run named above, and the live values are read on this request.</p></section>
 <section class="card"><h2 style="font-size:1.05rem;margin:14px 0 6px">What's new / الجديد</h2><ul>{items}</ul></section>
 <p class="note">A guided demo of the security, validation and monitoring rows is inside the app at <a href="/demo">/demo</a>.</p>
-</main></body></html>""".format(name_en=_esc(cfg["name_en"]), name_ar=_esc(cfg["name_ar"]), rows=rows, items=items)
+</main></body></html>""".format(name_en=_esc(cfg["name_en"]), name_ar=_esc(cfg["name_ar"]), rows=rows, items=items, lag=lag)
 
 
 DEMO_HTML = """<!doctype html><html lang="en"><head><meta charset="utf-8">
