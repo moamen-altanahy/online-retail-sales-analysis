@@ -1,26 +1,26 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T11:12:01.405864+00:00",
-  "commit": "c285706eeb523b62473a4dd1f4f7e05e6537c79c",
+  "generatedAt": "2026-12-18T19:03:13.852114+00:00",
+  "commit": "19c56c754c2c7caf8c4bfc318f8e47cd8adb926e",
   "branch": "main",
-  "runId": "50283036808",
-  "runUrl": "https://github.com/moamen-altanahy/online-retail-sales-analysis/actions/runs/50283036808",
+  "runId": "50366885036",
+  "runUrl": "https://github.com/moamen-altanahy/online-retail-sales-analysis/actions/runs/50366885036",
   "tests": {
-    "unit": 22,
+    "unit": 36,
     "integration": 0,
     "e2e": 8,
-    "total": 30,
-    "passed": 30,
+    "total": 44,
+    "passed": 44,
     "failed": 0
   },
   "coverage": {
-    "statements": 77.0573566084788,
-    "branches": 77.0573566084788,
-    "functions": 77.0573566084788,
-    "lines": 77.0573566084788
+    "statements": 80.84795321637426,
+    "branches": 80.84795321637426,
+    "functions": 80.84795321637426,
+    "lines": 80.84795321637426
   },
   "load": {
-    "p95Ms": 650.6,
+    "p95Ms": 679,
     "requests": 200,
     "errors": 0
   },
