@@ -1,7 +1,6 @@
 """Live API for the Online Retail II analysis."""
 import csv
 import io
-import json
 import os
 
 from fastapi import FastAPI, Request
@@ -10,21 +9,38 @@ from fastapi.responses import HTMLResponse, JSONResponse, Response
 from fastapi import HTTPException
 from pydantic import BaseModel
 
+from . import aggregates
 from . import notes
 from . import hardening
 from . import observability as obs
 from . import status_page as status_page_mod
 from .ui import PAGE
 
-DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "summary.json")
-with open(DATA, encoding="utf-8") as fh:
-    S = json.load(fh)
-
 app = FastAPI(title="Online Retail II", docs_url="/docs", redoc_url=None)
 
 _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app)
 app.add_middleware(obs.AccessLog)
+
+
+_PAYLOAD = {"data": None}
+
+
+def payload():
+    """Every figure on the page comes back from Postgres; nothing is read from a file here."""
+    if _PAYLOAD["data"] is None:
+        if not aggregates.enabled():
+            raise HTTPException(503, "database not configured")
+        aggregates.ensure_seeded()
+        _PAYLOAD["data"] = aggregates.load()
+    return _PAYLOAD["data"]
+
+
+def month_options():
+    try:
+        return "".join("<option>%s</option>" % m for m in payload()["months"])
+    except Exception:
+        return ""
 
 
 def pick_section(data, section):
@@ -48,19 +64,20 @@ def _csv(name, header, rows):
 
 @app.get("/", response_class=HTMLResponse)
 def home():
-    return PAGE
+    return PAGE.replace("{months}", month_options())
 
 
 def _db_check():
-    """The one dependency this deployment has: the database behind the visitor features."""
+    """The one dependency this deployment has: the database behind the page and the notes."""
     if not notes.enabled():
         raise RuntimeError("DATABASE_URL is not set")
     notes.init()
+    aggregates.ensure_seeded()
 
 
 @app.get("/api/health")
 def health():
-    body, code = obs.health_answer("online-retail", _db_check, {("rows", S["cleaning"]["clean_rows"])})
+    body, code = obs.health_answer("online-retail", _db_check, {("rows", _clean_rows())})
     return JSONResponse(body, status_code=code)
 
 
@@ -76,7 +93,8 @@ STATUS_CFG = {
     "live": "https://online-retail-sales-analysis-nine.vercel.app",
     "staging": os.environ.get("STAGING_URL", ""),
     "db_check": _db_check,
-    "seed_query": lambda: __import__("psycopg").connect(os.environ["DATABASE_URL"]).execute("select count(*)::int as n from retail_notes").fetchone()[0],
+    "seed_query": lambda: __import__("psycopg").connect(os.environ["DATABASE_URL"]).execute(
+        "select (select count(*) from retail_notes)::int + (select count(*) from retail_customer)::int").fetchone()[0],
 }
 
 
@@ -93,19 +111,29 @@ def demo_page():
     return HTMLResponse(page)
 
 
+def _clean_rows():
+    if not aggregates.enabled():
+        return None
+    try:
+        return aggregates.load()["cleaning"]["clean_rows"]
+    except Exception:
+        return None
+
+
 @app.get("/api/summary")
 def summary(section: str = ""):
-    return pick_section(S, section)
+    return pick_section(payload(), section)
 
 
 @app.get("/api/monthly.csv")
 def monthly_csv():
+    data = payload()
     return _csv("monthly.csv", ["month", "revenue", "orders", "customers", "units", "returns"],
-                [[m["m"], m["revenue"], m["orders"], m["customers"], m["units"], m["returns"]] for m in S["monthly"]])
+                [[m["m"], m["revenue"], m["orders"], m["customers"], m["units"], m["returns"]] for m in data["monthly"]])
 
 
 def country_rows():
-    items = sorted(S["countries"].items(), key=lambda kv: kv[1]["rev"], reverse=True)
+    items = sorted(payload()["countries"].items(), key=lambda kv: kv[1]["rev"], reverse=True)
     return [[name, c["rev"], c["orders"], c["customers"]] for name, c in items]
 
 
@@ -117,11 +145,11 @@ def countries_csv():
 @app.get("/api/rfm.csv")
 def rfm_csv():
     return _csv("rfm.csv", ["customer_id", "recency_days", "frequency", "monetary", "r", "f", "m", "segment", "country"],
-                S["rfm"])
+                payload()["rfm"])
 
 
-MONTH_KEYS = [m_["m"] for m_ in S["monthly"]]
-PAGE = PAGE.replace("{months}", "".join("<option>%s</option>" % m_ for m_ in MONTH_KEYS))
+def month_keys():
+    return [m_["m"] for m_ in payload()["monthly"]]
 
 
 class NoteIn(BaseModel):
@@ -133,7 +161,7 @@ class NoteIn(BaseModel):
 def get_notes(month: str = ""):
     if not notes.enabled():
         raise HTTPException(503, "database not configured")
-    return {"notes": notes.list_notes(month if month in MONTH_KEYS else None)}
+    return {"notes": notes.list_notes(month if month in month_keys() else None)}
 
 
 @app.post("/api/notes", status_code=201)
@@ -144,7 +172,7 @@ def post_note(n: NoteIn, request: Request):
     if not notes.enabled():
         raise HTTPException(503, "database not configured")
     body = " ".join(n.body.split())
-    if n.month not in MONTH_KEYS:
+    if n.month not in month_keys():
         raise HTTPException(400, "unknown month")
     if len(body) < 3 or len(body) > notes.NOTE_MAX:
         raise HTTPException(400, "note must be 3 to %d characters" % notes.NOTE_MAX)
