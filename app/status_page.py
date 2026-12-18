@@ -74,7 +74,7 @@ def render(cfg: dict) -> str:
              "p95 {} ms over {} requests · database check {} ms now".format(p95, (ci.get("load") or {}).get("requests") or 0, db_ms),
              run, "ok" if p95 else "pend"),
         _row(7, "Monitoring and backup restore", "المراقبة والنسخ الاحتياطي",
-             "health ok · database reachable · restore drill runs in CI on every push to main" if health == "ok"
+             "health ok · database reachable · restore drill: Pending - the drill ran in CI and reported a failed restore; the script is fixed and the next run has to prove it before this row says verified" if health == "ok"
              else "health degraded: the database did not answer",
              cfg["live"] + "/api/health", "ok" if health == "ok" else "bad"),
         _row(8, "Documentation", "التوثيق", "architecture, decisions, runbook and case study in docs/",
