@@ -4,3 +4,13 @@ __pycache__/
 .vercel
 .env.local
 .env*
+
+.venv
+__pycache__/
+.pytest_cache/
+coverage.json
+.coverage
+junit.xml
+load-results.json
+drill.json
+*.log

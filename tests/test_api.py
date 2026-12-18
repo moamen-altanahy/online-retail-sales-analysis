@@ -10,8 +10,26 @@ client = TestClient(app, raise_server_exceptions=False)
 
 def test_health_answers_and_carries_a_request_id():
     r = client.get("/api/health")
-    assert r.status_code == 200
+    # The answer has to agree with its own dependency check: 200 when the database answers, 503 when not.
+    body = r.json()
+    assert "checks" in body and "db" in body["checks"]
+    assert body["ok"] == body["checks"]["db"]["ok"]
+    assert r.status_code == (200 if body["ok"] else 503)
     assert r.headers["X-Request-ID"]
+
+
+def test_the_status_endpoint_carries_the_ci_numbers():
+    r = client.get("/api/ops/status")
+    assert r.status_code == 200
+    body = r.json()
+    assert isinstance(body.get("ci"), dict)
+    assert body["live"]["health"] in ("ok", "degraded")
+
+
+def test_the_status_page_renders():
+    r = client.get("/status")
+    assert r.status_code == 200
+    assert "Coverage" in r.text and "Status" in r.text
 
 
 def test_the_caller_request_id_is_echoed():

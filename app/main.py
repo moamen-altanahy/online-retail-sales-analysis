@@ -5,13 +5,14 @@ import json
 import os
 
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from fastapi import HTTPException
 from pydantic import BaseModel
 
 from . import notes
 from . import hardening
+from . import observability as obs
 from .ui import PAGE
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "summary.json")
@@ -22,6 +23,7 @@ app = FastAPI(title="Online Retail II", docs_url="/docs", redoc_url=None)
 
 _WRITE_LIMITER = hardening.WindowLimiter(limit=20, window_seconds=3600)
 hardening.install(app)
+app.add_middleware(obs.AccessLog)
 
 
 def pick_section(data, section):
@@ -48,9 +50,28 @@ def home():
     return PAGE
 
 
+def _db_check():
+    """The one dependency this deployment has: the database behind the visitor features."""
+    if not notes.enabled():
+        raise RuntimeError("DATABASE_URL is not set")
+    notes.init()
+
+
 @app.get("/api/health")
 def health():
-    return {"ok": True, "rows": S["cleaning"]["clean_rows"], "dataset": "Online Retail II (UCI)"}
+    body, code = obs.health_answer("online-retail", _db_check, {("rows", S["cleaning"]["clean_rows"])})
+    return JSONResponse(body, status_code=code)
+
+
+@app.get("/api/ops/status")
+def ops_status():
+    return obs.status_answer("online-retail", _db_check)
+
+
+@app.get("/status", response_class=HTMLResponse)
+def status_page():
+    payload = obs.status_answer("online-retail", _db_check)
+    return obs.render_status_page("E-commerce Sales Analysis: Online Retail II", "تحليل مبيعات التجارة الإلكترونية", payload)
 
 
 @app.get("/api/summary")
