@@ -76,7 +76,7 @@ jobs:
       - name: Status numbers from this run
         run: |
           python scripts/status-report.py --coverage coverage.json --junit junit.xml \
-            --load load-results.json --e2e-log e2e.log --whats-new docs/whats-new.json --out status.json
+            --load load-results.json --e2e e2e.log --whats-new docs/whats-new.json --out status.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
