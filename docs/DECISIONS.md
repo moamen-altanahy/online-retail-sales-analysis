@@ -32,11 +32,10 @@ falling back to the file when there is no database.
 - No managed database backups: the restore drill is the evidence.
 - Serverless cold starts are included in the p95, reported as measured.
 
-## Two findings that do not apply here, and why
+## Deploy budget
 
-- **A host allowlist for the staging hostname.** Django and Flask validate the `Host` header; this
-  service does not. It is FastAPI, which accepts any host and is protected by the platform's routing
-  and the security headers this project sets, so there is no `ALLOWED_HOSTS` to extend. If a host
-  check is ever added, the staging hostname has to be in it.
-- **Setting the seed account's password on every run.** This project has no user accounts and no
-  passwords, so there is no seed account that could silently become unusable.
+The host allows one hundred deployments a day across the whole programme, and a deploy hook and
+a git push spend the same allowance. That is why this repository deploys once per project per
+day, from a push to `main` (production) or `staging` (staging), and only when the work is
+batched. No deploy is spent to look at a setting or a route: a change is checked locally or it
+shows up on the next real deploy.
