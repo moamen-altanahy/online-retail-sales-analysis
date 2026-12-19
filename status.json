@@ -1,28 +1,35 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-18T19:03:13.852114+00:00",
-  "commit": "19c56c754c2c7caf8c4bfc318f8e47cd8adb926e",
+  "generatedAt": "2026-12-19T00:07:08.732886+00:00",
+  "commit": "479f8f31738b6e5cf1005156cae1ca7145ecedd4",
   "branch": "main",
-  "runId": "50366885036",
-  "runUrl": "https://github.com/moamen-altanahy/online-retail-sales-analysis/actions/runs/50366885036",
+  "runId": "50415400449",
+  "runUrl": "https://github.com/moamen-altanahy/online-retail-sales-analysis/actions/runs/50415400449",
   "tests": {
     "unit": 36,
     "integration": 0,
-    "e2e": 8,
-    "total": 44,
-    "passed": 44,
+    "e2e": 9,
+    "total": 45,
+    "passed": 45,
     "failed": 0
   },
   "coverage": {
-    "statements": 80.84795321637426,
-    "branches": 80.84795321637426,
-    "functions": 80.84795321637426,
-    "lines": 80.84795321637426
+    "statements": 75.19788918205805,
+    "branches": 75.19788918205805,
+    "functions": 75.19788918205805,
+    "lines": 75.19788918205805
   },
   "load": {
-    "p95Ms": 679,
+    "p95Ms": 1079.5,
     "requests": 200,
     "errors": 0
+  },
+  "security": {
+    "proven": true
+  },
+  "restore": {
+    "proven": true,
+    "tables": 4
   },
   "whatsNew": [
     "CI: every push runs the suite with coverage and writes the numbers on the status page",
