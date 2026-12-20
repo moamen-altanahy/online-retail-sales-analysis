@@ -102,7 +102,7 @@ jobs:
         run: |
           python scripts/status-report.py --coverage coverage.json --junit junit.xml \
             --load load-results.json --e2e e2e.log --drill drill.json \
-            --whats-new docs/whats-new.json --out status.json
+            --whats-new docs/whats-new.json --staging https://online-retail-sales-analysis-stagin.vercel.app --out status.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
