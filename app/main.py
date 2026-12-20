@@ -90,6 +90,20 @@ def ops_status():
     return obs.status_answer("online-retail", _db_check)
 
 
+CORS_ORIGIN = "https://moamen-altanahy.github.io"
+
+
+@app.get("/status.json")
+def status_json():
+    """The same numbers the status page shows, as JSON.
+
+    The portfolio reads this at request time, so the numbers cannot drift from the run that
+    produced them. It is public and carries no secret; the browser only needs the origin allowed.
+    """
+    body = obs.status_answer("online-retail", _db_check)
+    return JSONResponse(body, headers={"Access-Control-Allow-Origin": CORS_ORIGIN, "Vary": "Origin"})
+
+
 
 def _scalar(sql: str):
     """One number out of the database, for the status page's evidence rows."""
