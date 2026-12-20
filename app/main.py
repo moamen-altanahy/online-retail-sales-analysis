@@ -12,6 +12,9 @@ from pydantic import BaseModel
 from . import aggregates
 from . import audit
 from . import notes
+from . import errors
+from . import demo_page
+from . import limits
 from . import hardening
 from . import observability as obs
 from . import status_page as status_page_mod
@@ -87,12 +90,58 @@ def ops_status():
     return obs.status_answer("online-retail", _db_check)
 
 
+
+def _scalar(sql: str):
+    """One number out of the database, for the status page's evidence rows."""
+    with __import__("psycopg").connect(os.environ["DATABASE_URL"]) as conn:
+        row = conn.execute(sql).fetchone()
+    return int(row[0]) if row else None
+
+
+class ErrorReport(BaseModel):
+    message: str | None = None
+    stack: str | None = None
+    url: str | None = None
+    requestId: str | None = None
+
+
+@app.get("/api/errors/summary")
+def errors_summary():
+    """How many errors arrived in the last day, read from the database."""
+    try:
+        return {"count": errors.count_24h()}
+    except Exception:  # noqa: BLE001 - the answer says the count is unavailable
+        return {"count": None}
+
+
+@app.post("/api/errors")
+def report_error(body: ErrorReport, request: Request):
+    """A browser error report. Stored in this project's own database, not a third party."""
+    if not body.message:
+        raise HTTPException(400, "message is required")
+    try:
+        errors.record(body.message, body.stack, body.url, request.headers.get("user-agent"), body.requestId)
+    except Exception:  # noqa: BLE001 - a failed report must not fail the page that sent it
+        return JSONResponse({"stored": False}, status_code=202)
+    return JSONResponse({"stored": True}, status_code=202)
+
+@app.get("/api/limits")
+def api_limits():
+    """The limits the app enforces: from the database when it is seeded, from configuration otherwise."""
+    return limits.all()
+
+
 STATUS_CFG = {
     "name_en": "E-commerce Sales Analysis: Online Retail II",
     "name_ar": "تحليل مبيعات التجارة الإلكترونية",
     "repo": "https://github.com/moamen-altanahy/online-retail-sales-analysis",
     "live": "https://online-retail-sales-analysis-nine.vercel.app",
     "staging": os.environ.get("STAGING_URL", ""),
+    "data_path": "/api/summary",
+    "cache_text": "cache: the aggregate payload is loaded once per process and reused by every request",
+    "audit_text": "admin key on the notes write route, write rate limit",
+    "index_query": lambda: _scalar("select count(*) from pg_indexes where schemaname = 'public'"),
+    "errors_query": lambda: errors.count_24h(),
     "db_check": _db_check,
     "seed_query": lambda: __import__("psycopg").connect(os.environ["DATABASE_URL"]).execute(
         "select (select count(*) from retail_notes)::int + (select count(*) from retail_customer)::int").fetchone()[0],
@@ -105,11 +154,26 @@ def status_page():
 
 
 @app.get("/demo", response_class=HTMLResponse)
-def demo_page():
-    page = status_page_mod.DEMO_HTML
-    page = page.replace("{name_en}", STATUS_CFG["name_en"]).replace("{name_ar}", STATUS_CFG["name_ar"]).replace("{repo}", STATUS_CFG["repo"])
-    page = page.replace("{validation}", '"/api/notes", { method: "POST", body: JSON.stringify({ month: "not-a-month", body: "" })')
-    return HTMLResponse(page)
+def demo_page_route():
+    return HTMLResponse(demo_page.render(STATUS_CFG))
+
+@app.get("/demo/video")
+def demo_video():
+    """The walkthrough recording that lives in this repo, served by the app itself.
+
+    The deployment's static output is not served, so the app has to answer the route; the file is
+    put in the build by includeFiles in vercel.json.
+    """
+    from pathlib import Path
+
+    from fastapi.responses import FileResponse
+
+    recording = Path(__file__).resolve().parents[1] / "docs" / "walkthrough-video.mp4"
+    if not recording.exists():
+        raise HTTPException(status_code=404, detail="the recording is not in this build")
+    return FileResponse(str(recording), media_type="video/mp4",
+                        headers={"Cache-Control": "public, max-age=300"})
+
 
 
 def _clean_rows():

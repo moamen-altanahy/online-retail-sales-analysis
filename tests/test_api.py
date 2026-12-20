@@ -27,9 +27,13 @@ def test_the_status_endpoint_carries_the_ci_numbers():
 
 
 def test_the_status_page_renders():
+    """Nine rows, one per item of the client's standard, in his order."""
     r = client.get("/status")
     assert r.status_code == 200
-    assert "Coverage" in r.text and "Status" in r.text
+    assert r.text.count("<tr>") == 9
+    for title in ("Database and API", "Tests and coverage", "CI/CD and staging", "Security", "Performance",
+                  "Monitoring and restore", "Documentation", "Seed data and limits", "Demo video and case study"):
+        assert title in r.text, title
 
 
 def test_the_caller_request_id_is_echoed():
