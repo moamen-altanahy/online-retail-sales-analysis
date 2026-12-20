@@ -1,6 +1,8 @@
 # Online Retail II: real retail sales analysis (Python + pandas)
 
-**Live dashboard:** https://moamen-altanahy.github.io/online-retail-sales-analysis/ (Arabic / English, works on a phone)
+**Live dashboard:** https://online-retail-sales-analysis-nine.vercel.app/ (Arabic / English, works on a phone) — served by the API over PostgreSQL, with the same numbers as JSON and CSV.
+
+**Static copy (fallback only):** https://moamen-altanahy.github.io/online-retail-sales-analysis/ reads the published summary file, so it can drift from the database.
 
 **API and database:** https://online-retail-sales-analysis-nine.vercel.app/docs — the same numbers served as JSON and CSV (/api/summary, /api/monthly.csv, /api/countries.csv, /api/rfm.csv), with the analyst notes stored in Postgres.
 
