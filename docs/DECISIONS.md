@@ -39,6 +39,28 @@ seven segments.
 **Why.** The page must describe the deployed code.
 **Cost.** It also publishes an unflattering p95 (1079.5 ms), which is the point of not typing numbers.
 
+## Security, and exactly what is true on the serving build
+
+**Permissions.** The write route (`POST /api/notes`) and the audit route are the guarded ones. The audit
+route needs `X-Admin-Key`, compared in constant time; with no key configured it stays shut rather than
+open. The read routes are public on purpose: this is a published analysis, not a private one.
+
+**Rate limiting.** 20 writes per hour per client, counted in process. The refusal is a 429; the 429 on that build carries no Retry-After header yet; the fix is committed and deploys with the next window.
+
+**Validation.** A write with a missing or out-of-range field is refused before it touches the database,
+with the field named in the answer, and a test pins that refusal.
+
+**Audit log.** Every accepted write inserts a row in `audit_log` with the actor, the action, the entity,
+the IP and the request id, in the same transaction as the change. The table is append-only by trigger:
+an UPDATE or DELETE raises. The full log is readable only with the admin key.
+
+**The public summary.** A redacted view was added so that a stranger can see that writes are recorded
+without holding the key. On 0832411 (the build serving production after the rollback on 22 December), the public summary route is in the repository but not on that build, where it answers 404.
+
+**What is proven, and by what.** The end-to-end suite calls the guarded route without a key and asserts
+the 401, writes once and asserts the audit row exists. That is the claim this repository stands behind;
+anything a page says beyond it is a claim without a test.
+
 ## Limits of the free tier
 
 - No restore drill recorded.
