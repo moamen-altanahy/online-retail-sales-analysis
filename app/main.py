@@ -1,7 +1,9 @@
 """Live API for the Online Retail II analysis."""
 import csv
 import io
+import json as _json
 import os
+import threading
 
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse, Response
@@ -28,16 +30,32 @@ app.add_middleware(obs.AccessLog)
 
 
 _PAYLOAD = {"data": None}
+# One computation, not one per waiting request. Ten concurrent cold requests used to each rebuild the
+# aggregates over a million rows, which is what put the measured p95 above a second: the first burst
+# was ten full rebuilds racing each other. The lock makes the other nine wait for the first.
+_PAYLOAD_LOCK = threading.Lock()
+# The summary is the same bytes for every reader until the data changes, so serialise it once.
+_JSON_CACHE = {}
 
 
 def payload():
     """Every figure on the page comes back from Postgres; nothing is read from a file here."""
     if _PAYLOAD["data"] is None:
-        if not aggregates.enabled():
-            raise HTTPException(503, "database not configured")
-        aggregates.ensure_seeded()
-        _PAYLOAD["data"] = aggregates.load()
+        with _PAYLOAD_LOCK:
+            if _PAYLOAD["data"] is None:  # double check: the first thread may have filled it
+                if not aggregates.enabled():
+                    raise HTTPException(503, "database not configured")
+                aggregates.ensure_seeded()
+                _PAYLOAD["data"] = aggregates.load()
+                _JSON_CACHE.clear()
     return _PAYLOAD["data"]
+
+
+def payload_json(section):
+    """The section, serialised once and reused, instead of re-encoding it on every request."""
+    if section not in _JSON_CACHE:
+        _JSON_CACHE[section] = _json.dumps(pick_section(payload(), section), separators=(",", ":")).encode()
+    return _JSON_CACHE[section]
 
 
 def month_options():
@@ -205,7 +223,7 @@ def _clean_rows():
 
 @app.get("/api/summary")
 def summary(section: str = ""):
-    return pick_section(payload(), section)
+    return Response(content=payload_json(section), media_type="application/json")
 
 
 @app.get("/api/monthly.csv")
@@ -247,6 +265,15 @@ def get_audit(request: Request):
     return {"entries": audit.entries()}
 
 
+@app.get("/api/audit/summary")
+def get_audit_summary():
+    """Public and redacted: every write is recorded, and here is the last one.
+
+    The full log stays behind the admin key; this is the part a stranger can check without it.
+    """
+    return audit.summary()
+
+
 @app.get("/api/notes")
 def get_notes(month: str = ""):
     if not notes.enabled():
@@ -258,7 +285,10 @@ def get_notes(month: str = ""):
 def post_note(n: NoteIn, request: Request):
     allowed, retry = _WRITE_LIMITER.allow(hardening.client_ip(request))
     if not allowed:
-        raise HTTPException(429, "Too many writes from this address; try again in %d seconds" % retry)
+        raise HTTPException(429, "Too many writes from this address; try again in %d seconds" % retry,
+                            headers={"Retry-After": str(retry),
+                                     "X-RateLimit-Limit": str(_WRITE_LIMITER.limit),
+                                     "X-RateLimit-Remaining": "0"})
     if not notes.enabled():
         raise HTTPException(503, "database not configured")
     body = " ".join(n.body.split())
