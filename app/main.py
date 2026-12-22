@@ -255,6 +255,30 @@ class NoteIn(BaseModel):
     body: str
 
 
+@app.post("/api/notes/{note_id}/hide")
+def hide_note(note_id: int, request: Request):
+    """Moderation. Admin key only; the row and its audit trail stay."""
+    if not audit.is_admin(request):
+        raise HTTPException(401, "moderation is admin only (X-Admin-Key)")
+    row = notes.set_hidden(note_id, True)
+    if row is None:
+        raise HTTPException(404, "no note with that id")
+    audit.record(request, "hide", "note", note_id)
+    return row
+
+
+@app.delete("/api/notes/{note_id}")
+def delete_note(note_id: int, request: Request):
+    """Remove a note outright. Admin key only; the audit log keeps the record of the delete."""
+    if not audit.is_admin(request):
+        raise HTTPException(401, "deleting a note is admin only (X-Admin-Key)")
+    row = notes.delete(note_id)
+    if row is None:
+        raise HTTPException(404, "no note with that id")
+    audit.record(request, "delete", "note", note_id)
+    return row
+
+
 @app.get("/api/audit")
 def get_audit(request: Request):
     if not audit.is_admin(request):
@@ -293,6 +317,13 @@ def post_note(n: NoteIn, request: Request):
         raise HTTPException(400, "unknown month")
     if len(body) < 3 or len(body) > notes.NOTE_MAX:
         raise HTTPException(400, "note must be 3 to %d characters" % notes.NOTE_MAX)
+    # Spam guard: a public form with no guard fills up with links and copies. The rule is stated on
+    # the form itself, so a person is never surprised by it.
+    lowered = body.lower()
+    if "http://" in lowered or "https://" in lowered or "www." in lowered:
+        raise HTTPException(400, "links are not accepted in a note")
+    if body in notes.recent_bodies():
+        raise HTTPException(409, "that exact note is already the most recent one; identical text is refused")
     row = notes.add_note(n.month, body)
     if row is not None:
         audit.record(request, "create", "note", row.get("id"), {"month": n.month})

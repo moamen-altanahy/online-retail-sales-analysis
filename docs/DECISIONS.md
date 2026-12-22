@@ -61,6 +61,26 @@ without holding the key. On 0832411 (the build serving production after the roll
 the 401, writes once and asserts the audit row exists. That is the claim this repository stands behind;
 anything a page says beyond it is a claim without a test.
 
+## Public writes, and what guards them
+
+The note form is public on purpose: the standard asks for a visitor to be able to try the app, and a
+write is part of that. What keeps it from filling up with junk is stated on the form itself:
+
+**Rate limit.** 20 writes per hour per client, counted in process, answering 429 with Retry-After and
+the rate-limit headers.
+
+**Spam guard.** A note containing a link is refused with 400, and a note whose text is identical to
+one already stored is refused with 409. The rule is on the form, so nobody is refused by surprise.
+
+**Moderation.** `POST /api/notes/{id}/hide` hides a note without destroying it: the row stays, the
+audit trail stays, and it stops being listed. Admin key only.
+
+**Delete.** `DELETE /api/notes/{id}` removes it outright. Admin key only, and the delete itself
+writes an audit row, so the record of what was removed survives the removal.
+
+**Audit.** Every accepted write and every moderation action writes a row in the append-only log with
+the request id.
+
 ## Limits of the free tier
 
 - No restore drill recorded.
