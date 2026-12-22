@@ -121,8 +121,14 @@ def status_json():
     # No database call here on purpose: this file is read on every portfolio page view, and its
     # numbers are the CI record committed in status.json, not a live query. A reader who wants the
     # live check can ask /api/health, which is where it belongs.
-    body = {"app": "online-retail", "ci": obs.ci_status(),
-            "live": {"note": "served from the committed CI record; /api/health runs the live check"}}
+    record = obs.ci_status()
+    # The record itself at the top level, so a reader that opens this URL finds coverage, load and
+    # staging where the file puts them instead of behind an extra key. "ci" stays as the same
+    # object for anything already reading it that way.
+    body = dict(record)
+    body["app"] = "online-retail"
+    body["ci"] = record
+    body["live"] = {"note": "served from the committed CI record; /api/health runs the live check"}
     return JSONResponse(body, headers={"Access-Control-Allow-Origin": CORS_ORIGIN, "Vary": "Origin"})
 
 
