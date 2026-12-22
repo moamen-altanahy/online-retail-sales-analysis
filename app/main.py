@@ -1,7 +1,6 @@
 """Live API for the Online Retail II analysis."""
 import csv
 import io
-import json as _json
 import os
 import threading
 
@@ -34,8 +33,7 @@ _PAYLOAD = {"data": None}
 # aggregates over a million rows, which is what put the measured p95 above a second: the first burst
 # was ten full rebuilds racing each other. The lock makes the other nine wait for the first.
 _PAYLOAD_LOCK = threading.Lock()
-# The summary is the same bytes for every reader until the data changes, so serialise it once.
-_JSON_CACHE = {}
+
 
 
 def payload():
@@ -47,15 +45,8 @@ def payload():
                     raise HTTPException(503, "database not configured")
                 aggregates.ensure_seeded()
                 _PAYLOAD["data"] = aggregates.load()
-                _JSON_CACHE.clear()
     return _PAYLOAD["data"]
 
-
-def payload_json(section):
-    """The section, serialised once and reused, instead of re-encoding it on every request."""
-    if section not in _JSON_CACHE:
-        _JSON_CACHE[section] = _json.dumps(pick_section(payload(), section), separators=(",", ":")).encode()
-    return _JSON_CACHE[section]
 
 
 def month_options():
@@ -229,7 +220,7 @@ def _clean_rows():
 
 @app.get("/api/summary")
 def summary(section: str = ""):
-    return Response(content=payload_json(section), media_type="application/json")
+    return pick_section(payload(), section)
 
 
 @app.get("/api/monthly.csv")
