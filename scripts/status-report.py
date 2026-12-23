@@ -111,7 +111,12 @@ def main() -> None:
             "functions": coverage.get("percent_covered", 0),
             "lines": coverage.get("percent_covered", 0),
         },
-        "load": {"p95Ms": load.get("p95Ms"), "requests": load.get("requests", 0), "errors": load.get("errors", 0)},
+        # A percentile from a sample that is too small is not published: the file carries null and
+        # the reason, so a card that reads it can say why instead of showing a number nobody measured.
+        "load": {"p95Ms": load.get("p95Ms"), "p50Ms": load.get("p50Ms"),
+                 "requests": load.get("requests", 0), "errors": load.get("errors", 0),
+                 "samples": load.get("samples"), "minSamples": load.get("minSamples"),
+                 "warmupMs": load.get("warmupMs"), "note": load.get("note")},
         "security": {"proven": security_proven},
         "restore": {"proven": restore_proven, "tables": len(drill.get("tables") or {})},
         "staging": args.staging,

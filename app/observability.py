@@ -190,7 +190,11 @@ def render_status_page(name_en: str, name_ar: str, payload: dict) -> str:
     live = payload.get("live") or {}
     tests = (ci.get("tests") or {}).get("total") or 0
     coverage = round((ci.get("coverage") or {}).get("lines") or 0, 1)
-    p95 = (ci.get("load") or {}).get("p95Ms") or 0
+    load = ci.get("load") or {}
+    p95_value = load.get("p95Ms")
+    p95 = "{} ms".format(p95_value) if p95_value is not None else "no number yet"
+    if p95_value is None:
+        p95 = "no p95 yet: " + (load.get("note") or "sample too small")
     healthy = live.get("health") == "ok"
     if ci.get("runUrl"):
         run = ('Run <a href="{u}" rel="noopener">{i}</a> on {b} at {t} · commit <code>{c}</code> · '
@@ -204,26 +208,39 @@ def render_status_page(name_en: str, name_ar: str, payload: dict) -> str:
     return STATUS_PAGE.format(
         name_en=name_en, name_ar=name_ar,
         dot="ok" if healthy else "bad", health="OK" if healthy else "Degraded",
-        tests=tests, coverage="{}%".format(coverage), p95="{} ms".format(p95),
+        tests=tests, coverage="{}%".format(coverage), p95=p95,
         commit=live.get("commit") or ci.get("commit") or "dev",
         db_ms="n/a" if live.get("dbMs") is None else "{} ms".format(live.get("dbMs")),
         checked=live.get("checkedAt", ""), ci=run, whats_new=items)
 
 # Server-side latency, measured in the process that answers the requests. The load test gives a p95
 # for a burst; this gives the p50 and p95 of what real visitors got since this instance started.
-_LATENCY = {"samples": deque(maxlen=500)}
+#
+# Two rules make that a measurement instead of a story. The first request an instance answers is
+# excluded: on a cold start it is mostly a database connection opening, and it says nothing about
+# what the next visitor waits. And below MIN_LATENCY_SAMPLES there is no percentile to publish, so
+# the answer is null with the reason instead of a number computed from two requests.
+MIN_LATENCY_SAMPLES = 30
+_LATENCY = {"samples": deque(maxlen=500), "skipped": 0}
 
 
 def record_latency(ms):
+    if _LATENCY["skipped"] == 0:
+        _LATENCY["skipped"] = 1  # the cold request: kept out of the sample, not thrown away silently
+        return
     _LATENCY["samples"].append(float(ms))
 
 
 def latency_summary():
     samples = sorted(_LATENCY["samples"])
-    if not samples:
-        return {"samples": 0, "p50Ms": None, "p95Ms": None, "maxMs": None}
+    if len(samples) < MIN_LATENCY_SAMPLES:
+        return {"samples": len(samples), "minSamples": MIN_LATENCY_SAMPLES,
+                "p50Ms": None, "p95Ms": None, "maxMs": None,
+                "reason": ("sample too small: {} of {} requests since this instance started, so there "
+                           "is no percentile to publish yet").format(len(samples), MIN_LATENCY_SAMPLES)}
 
     def at(q):
         return round(samples[min(len(samples) - 1, int(q * len(samples)))], 1)
 
-    return {"samples": len(samples), "p50Ms": at(0.5), "p95Ms": at(0.95), "maxMs": round(samples[-1], 1)}
+    return {"samples": len(samples), "minSamples": MIN_LATENCY_SAMPLES,
+            "p50Ms": at(0.5), "p95Ms": at(0.95), "maxMs": round(samples[-1], 1), "reason": None}
