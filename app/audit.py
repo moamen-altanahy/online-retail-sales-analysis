@@ -23,6 +23,18 @@ DDL = (
         ip TEXT,
         request_id TEXT,
         detail JSONB)""",
+    # A table created by an earlier version of this file keeps the shape it was born with:
+    # CREATE TABLE IF NOT EXISTS does nothing to it, and the index below then fails on a column
+    # that is not there - which is what turned /api/audit/summary into a 500 on the deployment
+    # that had been running since before the schema was settled. These add what is missing.
+    "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS at TIMESTAMPTZ NOT NULL DEFAULT now()",
+    "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS actor TEXT",
+    "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS action TEXT",
+    "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS entity TEXT",
+    "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS entity_id TEXT",
+    "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS ip TEXT",
+    "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS request_id TEXT",
+    "ALTER TABLE audit_log ADD COLUMN IF NOT EXISTS detail JSONB",
     "CREATE INDEX IF NOT EXISTS audit_log_at_idx ON audit_log (at DESC)",
     """CREATE OR REPLACE FUNCTION audit_log_append_only() RETURNS trigger AS $$
      BEGIN RAISE EXCEPTION 'audit_log is append-only'; END;
