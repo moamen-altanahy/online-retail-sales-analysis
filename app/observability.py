@@ -192,9 +192,13 @@ def render_status_page(name_en: str, name_ar: str, payload: dict) -> str:
     coverage = round((ci.get("coverage") or {}).get("lines") or 0, 1)
     load = ci.get("load") or {}
     p95_value = load.get("p95Ms")
-    p95 = "{} ms".format(p95_value) if p95_value is not None else "no number yet"
     if p95_value is None:
+        # No percentile, and the page says why instead of printing a number nobody measured.
         p95 = "no p95 yet: " + (load.get("note") or "sample too small")
+    else:
+        # The sample is part of the claim: a p95 means nothing without the size of what it was
+        # computed from, so the card carries it.
+        p95 = "{} ms over {} requests".format(p95_value, load.get("samples") or load.get("requests") or 0)
     healthy = live.get("health") == "ok"
     if ci.get("runUrl"):
         run = ('Run <a href="{u}" rel="noopener">{i}</a> on {b} at {t} · commit <code>{c}</code> · '
