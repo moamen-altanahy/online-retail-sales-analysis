@@ -96,7 +96,7 @@ def health():
 
 @app.get("/api/ops/status")
 def ops_status():
-    return obs.status_answer("online-retail", _db_check)
+    return obs.status_answer("online-retail", _db_check, errors_count=errors.count_24h)
 
 
 CORS_ORIGIN = "https://moamen-altanahy.github.io"
