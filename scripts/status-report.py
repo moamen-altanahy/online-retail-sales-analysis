@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import urllib.request
+from datetime import datetime, timezone
 import os
 from datetime import datetime, timezone
 from pathlib import Path
@@ -34,6 +36,26 @@ def junit_counts(path: str | None) -> tuple[int, int]:
     return tests - failures, failures
 
 
+# The 24-hour error count comes from the deployment that is serving, not from this runner: CI cannot
+# know it. It is recorded with its source and the time it was read, and when it cannot be read the
+# file says why instead of carrying a zero nobody measured.
+def live_errors(live_url):
+    if not live_url:
+        return {"count": None, "measuredAt": None, "source": None, "reason": "no live URL was given to the report"}
+    source = live_url.rstrip("/") + "/api/ops/status"
+    try:
+        with urllib.request.urlopen(source, timeout=8) as r:
+            doc = json.load(r)
+        live = doc.get("live") or {}
+        n = live.get("errors24h")
+        if isinstance(n, int):
+            return {"count": n, "measuredAt": datetime.now(timezone.utc).isoformat(), "source": source}
+        return {"count": None, "measuredAt": None, "source": source,
+                "reason": live.get("errors24hNote") or "the ops status answered without an error count"}
+    except Exception as exc:  # noqa: BLE001
+        return {"count": None, "measuredAt": None, "source": source,
+                "reason": "the ops status could not be read: " + str(exc)[:60]}
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--coverage", default="coverage.json")
@@ -42,6 +64,8 @@ def main() -> None:
     parser.add_argument("--e2e", default="e2e.log")
     parser.add_argument("--whats-new", default="docs/whats-new.json")
     parser.add_argument("--staging", default=os.environ.get("STAGING_URL"))
+    parser.add_argument("--live", default=os.environ.get("LIVE_URL"),
+                        help="the production URL to read the 24-hour error count from")
     parser.add_argument("--drill", default="drill.json")
     parser.add_argument("--out", default="status.json")
     args = parser.parse_args()
@@ -113,6 +137,7 @@ def main() -> None:
         },
         # A percentile from a sample that is too small is not published: the file carries null and
         # the reason, so a card that reads it can say why instead of showing a number nobody measured.
+        "errors24h": live_errors(args.live),
         "load": {"p95Ms": load.get("p95Ms"), "p50Ms": load.get("p50Ms"),
                  "requests": load.get("requests", 0), "errors": load.get("errors", 0),
                  "samples": load.get("samples"), "minSamples": load.get("minSamples"),
