@@ -1,10 +1,12 @@
 """Live API for the Online Retail II analysis."""
 import csv
 import io
+import json
 import os
 import threading
 
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import HTMLResponse, JSONResponse, Response
 
 from fastapi import HTTPException
@@ -28,7 +30,7 @@ hardening.install(app)
 app.add_middleware(obs.AccessLog)
 
 
-_PAYLOAD = {"data": None}
+_PAYLOAD = {"data": None, "json": None}
 # One computation, not one per waiting request. Ten concurrent cold requests used to each rebuild the
 # aggregates over a million rows, which is what put the measured p95 above a second: the first burst
 # was ten full rebuilds racing each other. The lock makes the other nine wait for the first.
@@ -46,6 +48,43 @@ def payload():
                 aggregates.ensure_seeded()
                 _PAYLOAD["data"] = aggregates.load()
     return _PAYLOAD["data"]
+
+
+def summary_json():
+    """The summary as bytes: the whole payload except the RFM rows, with a pointer to their CSV.
+
+    Encoding once is half the win; the other half is not sending 5,853 customer rows the page never
+    reads. The CSV endpoint still serves every row, so nothing is lost, only moved to where it is
+    asked for."""
+    if _PAYLOAD.get("summary") is None:
+        data = dict(payload())
+        rows = data.pop("rfm", [])
+        data["rfm_rows"] = len(rows)
+        data["rfm_csv"] = "/api/rfm.csv"
+        encoded = json.dumps(jsonable_encoder(data), ensure_ascii=False, allow_nan=False,
+                             separators=(",", ":")).encode("utf-8")
+        with _PAYLOAD_LOCK:
+            if _PAYLOAD.get("summary") is None:
+                _PAYLOAD["summary"] = encoded
+    return _PAYLOAD["summary"]
+
+
+def payload_json():
+    """The whole summary as bytes, encoded once per process.
+
+    The payload is static for the life of the instance, but every request re-encoded the same 386 KB
+    to JSON, and under ten concurrent clients that encoding was most of the response time. The bytes
+    are built once and handed out as they are; a section request still encodes just its section."""
+    if _PAYLOAD.get("json") is None:
+        data = payload()  # payload() takes that lock itself; holding it here would deadlock
+        # jsonable_encoder is what FastAPI itself runs before serialising, so the bytes are the same
+        # the page received before: Decimals become numbers, datetimes strings.
+        encoded = json.dumps(jsonable_encoder(data), ensure_ascii=False, allow_nan=False,
+                             separators=(",", ":")).encode("utf-8")
+        with _PAYLOAD_LOCK:
+            if _PAYLOAD.get("json") is None:
+                _PAYLOAD["json"] = encoded
+    return _PAYLOAD["json"]
 
 
 
@@ -220,6 +259,11 @@ def _clean_rows():
 
 @app.get("/api/summary")
 def summary(section: str = ""):
+    if not section:
+        # the page's data, built once per process instead of once per request. The RFM rows are the
+        # one thing the page never reads from here - it reads rfm_segments and downloads the rows
+        # from /api/rfm.csv - and they were 325 KB of a 386 KB response.
+        return Response(content=summary_json(), media_type="application/json")
     return pick_section(payload(), section)
 
 

@@ -65,7 +65,14 @@ def test_the_api_serves_the_sql_payload(served):
     assert r.status_code == 200
     body = r.json()
     assert body["kpis"]["gross_revenue"] == served["kpis"]["gross_revenue"]
-    assert len(body["rfm"]) == len(served["rfm"])
+    # The RFM rows moved out of the summary and into their own CSV: they were 325 KB of a 386 KB
+    # response that the page never reads. The summary now counts them and points at the file, and
+    # the file still carries every row.
+    assert "rfm" not in body
+    assert body["rfm_rows"] == len(served["rfm"])
+    assert body["rfm_csv"] == "/api/rfm.csv"
+    rfm_csv = client.get("/api/rfm.csv").text
+    assert rfm_csv.count("\n") == len(served["rfm"]) + 1
     csv_body = client.get("/api/countries.csv").text
     assert csv_body.count("\n") == len(served["countries"]) + 1
 
