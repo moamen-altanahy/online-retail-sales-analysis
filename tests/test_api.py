@@ -1,11 +1,22 @@
 """API tests: headers, gzip, the JSON error shape and the write limiter."""
 
+import os
+
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 from app import hardening
 
 client = TestClient(app, raise_server_exceptions=False)
+
+# These three read the summary, which is built from Postgres. With no database the app answers 503
+# by design, so they skip with that reason instead of failing and making a local run look broken.
+# CI always has one, so they run there.
+needs_db = pytest.mark.skipif(
+    not os.environ.get("DATABASE_URL"),
+    reason="needs Postgres: the summary is built from the database, and without one the app answers 503 by design",
+)
 
 
 def test_health_answers_and_carries_a_request_id():
@@ -68,6 +79,7 @@ def test_the_limiter_counts_and_expires():
     assert lim.allow("b")[0] is True
 
 
+@needs_db
 def test_large_json_is_gzipped():
     r = client.get("/api/summary", headers={"Accept-Encoding": "gzip"})
     assert r.status_code == 200
@@ -75,6 +87,7 @@ def test_large_json_is_gzipped():
     assert r.headers.get("content-encoding") == "gzip"
 
 
+@needs_db
 def test_a_section_request_returns_only_that_section():
     full = client.get("/api/summary").json()
     name = next(k for k, v in full.items() if isinstance(v, (dict, list)))
@@ -84,6 +97,7 @@ def test_a_section_request_returns_only_that_section():
     assert len(part.content) < len(client.get("/api/summary").content)
 
 
+@needs_db
 def test_an_unknown_section_is_rejected():
     r = client.get("/api/summary", params={"section": "not_a_section"})
     assert r.status_code == 400
