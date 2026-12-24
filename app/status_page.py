@@ -44,8 +44,10 @@ def _server_latency_text():
         doc = observability.latency_summary()
     except Exception:  # noqa: BLE001
         return ""
-    if not doc.get("samples"):
-        return " · server p50/p95: no requests measured since this instance started"
+    if doc.get("p95Ms") is None:
+        # Under the minimum sample there is no percentile; print the reason, never a None or a zero
+        # standing in for a number.
+        return " · server p50/p95: {}".format(doc.get("reason") or "no percentile yet")
     return " · server p50 {} ms / p95 {} ms over {} requests since this instance started".format(
         doc["p50Ms"], doc["p95Ms"], doc["samples"])
 
