@@ -1,40 +1,41 @@
 {
   "generated": true,
-  "generatedAt": "2026-12-24T10:02:35.618546+00:00",
-  "commit": "f9d083768834dae5288dbe26b2d995b719956b09",
+  "generatedAt": "2026-12-27T20:34:48.615670+00:00",
+  "commit": "d64ba6ad76a41b5f4d21646d99d18ee4415892c6",
   "branch": "main",
-  "runId": "51561237381",
-  "runUrl": "https://github.com/moamen-altanahy/online-retail-sales-analysis/actions/runs/51561237381",
+  "runId": "52167579317",
+  "runUrl": "https://github.com/moamen-altanahy/online-retail-sales-analysis/actions/runs/52167579317",
   "tests": {
-    "unit": 54,
+    "unit": 55,
     "integration": 0,
     "e2e": 11,
-    "total": 65,
-    "passed": 65,
+    "browser": 5,
+    "total": 71,
+    "passed": 71,
     "failed": 0,
     "valid": true,
     "reason": null
   },
   "coverage": {
-    "files": 19,
-    "statements": 76.8185451638689,
-    "branches": 76.8185451638689,
-    "functions": 76.8185451638689,
-    "lines": 76.8185451638689
+    "files": 20,
+    "statements": 74.84520123839009,
+    "branches": 74.84520123839009,
+    "functions": 74.84520123839009,
+    "lines": 74.84520123839009
   },
   "errors24h": {
     "count": 0,
-    "measuredAt": "2026-12-24T10:02:35.868164+00:00",
+    "measuredAt": "2026-12-27T20:34:48.802191+00:00",
     "source": "https://online-retail-sales-analysis-nine.vercel.app/api/ops/status"
   },
   "load": {
-    "p95Ms": 81.3,
-    "p50Ms": 46.6,
+    "p95Ms": 72.4,
+    "p50Ms": 48.7,
     "requests": 200,
     "errors": 0,
     "samples": 200,
     "minSamples": 30,
-    "warmupMs": 83.1,
+    "warmupMs": 66.6,
     "note": null
   },
   "security": {
