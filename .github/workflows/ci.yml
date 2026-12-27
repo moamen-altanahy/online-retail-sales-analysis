@@ -67,6 +67,14 @@ jobs:
         run: |
           set -eo pipefail
           python tests/e2e.py http://127.0.0.1:8000 2>&1 | tee e2e.log
+      - name: Browser suite (Playwright, chromium)
+        env:
+          BASE_URL: http://127.0.0.1:8000
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          set -o pipefail
+          python -m pytest -m browser -q tests/test_browser.py 2>&1 | tee browser.log
       - name: Load test (p95 budget 2000 ms)
         env:
           LOAD_URL: http://127.0.0.1:8000/api/summary
@@ -101,7 +109,7 @@ jobs:
       - name: Status numbers from this run
         run: |
           python scripts/status-report.py --coverage coverage.json --junit junit.xml \
-            --load load-results.json --e2e e2e.log --drill drill.json \
+            --load load-results.json --e2e e2e.log --browser browser.log --drill drill.json \
             --whats-new docs/whats-new.json --staging https://online-retail-sales-analysis-stagin.vercel.app \
             --live https://online-retail-sales-analysis-nine.vercel.app --out status.json
       - uses: actions/upload-artifact@v4
