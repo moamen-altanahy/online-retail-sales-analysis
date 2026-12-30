@@ -112,7 +112,7 @@ def _csv(name, header, rows):
     w.writerow(header)
     w.writerows(rows)
     return Response("\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
-                    headers={"Content-Disposition": "attachment; filename=" + name})
+                    headers={"Content-Disposition": "attachment; filename=" + name, "Cache-Control": READ_CACHE})
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
@@ -268,13 +268,20 @@ def _clean_rows():
         return None
 
 
+# The dataset behind this app is a fixed export: the same bytes come back on every load until a new
+# deployment ships new data. A short public cache keeps repeat visits off the database and off the
+# network, which is the cheapest transfer there is. stale-while-revalidate lets a visitor see the
+# page instantly while a fresh copy is fetched behind them.
+READ_CACHE = "public, max-age=60, stale-while-revalidate=300"
+
+
 @app.get("/api/summary")
 def summary(section: str = ""):
     if not section:
         # the page's data, built once per process instead of once per request. The RFM rows are the
         # one thing the page never reads from here - it reads rfm_segments and downloads the rows
         # from /api/rfm.csv - and they were 325 KB of a 386 KB response.
-        return Response(content=summary_json(), media_type="application/json")
+        return Response(content=summary_json(), media_type="application/json", headers={"Cache-Control": READ_CACHE})
     return pick_section(payload(), section)
 
 
