@@ -1,0 +1,112 @@
+{
+  "slug": "online-retail-sales-analysis",
+  "title": {
+    "en": "Online retail: revenue, countries, and the months that carried it",
+    "ar": "التجزئة الأونلاين: الإيراد والبلاد والشهور اللي شالت السنة"
+  },
+  "sub": {
+    "en": "Country-month revenue from the retail dataset's own orders: 1,075 country-months over 43 countries.",
+    "ar": "إيراد كل بلد في كل شهر من أوردرات الداتاسِت نفسها: 1,075 صف لبلد في شهر على 43 بلد."
+  },
+  "fact": "fact_country_month.csv",
+  "measure": "revenue",
+  "measure_label": {
+    "en": "revenue",
+    "ar": "الإيراد"
+  },
+  "date_key": "date_key",
+  "series_label": {
+    "en": "revenue by month",
+    "ar": "الإيراد بالشهر"
+  },
+  "bars": {
+    "dim": "country",
+    "value": "revenue",
+    "top": 8
+  },
+  "bars_label": {
+    "en": "revenue by country",
+    "ar": "الإيراد بالبلد"
+  },
+  "slices": {
+    "col": "country",
+    "value": "orders"
+  },
+  "slices_label": {
+    "en": "share of orders",
+    "ar": "نصيب الطلبات"
+  },
+  "kpis": [
+    {
+      "kind": "sum",
+      "col": "revenue",
+      "label": {
+        "en": "revenue",
+        "ar": "الإيراد"
+      }
+    },
+    {
+      "kind": "sum",
+      "col": "orders",
+      "label": {
+        "en": "orders",
+        "ar": "الطلبات"
+      }
+    },
+    {
+      "kind": "count",
+      "of": "country",
+      "label": {
+        "en": "countries",
+        "ar": "بلد"
+      }
+    },
+    {
+      "kind": "count",
+      "of": null,
+      "label": {
+        "en": "country-months",
+        "ar": "بلد في شهر"
+      }
+    },
+    {
+      "kind": "mean",
+      "col": "revenue",
+      "label": {
+        "en": "average country-month",
+        "ar": "متوسط بلد في شهر"
+      }
+    }
+  ],
+  "table": {
+    "cols": [
+      "country",
+      "date_key",
+      "revenue",
+      "orders"
+    ],
+    "n": 8
+  },
+  "labels": {
+    "country": {
+      "en": "country",
+      "ar": "البلد"
+    },
+    "date_key": {
+      "en": "month",
+      "ar": "الشهر"
+    },
+    "revenue": {
+      "en": "revenue",
+      "ar": "الإيراد"
+    },
+    "orders": {
+      "en": "orders",
+      "ar": "الطلبات"
+    }
+  },
+  "foot": {
+    "en": "",
+    "ar": ""
+  }
+}
