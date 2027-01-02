@@ -1,6 +1,6 @@
 /* tiny dashboard kit: i18n, SVG charts, sortable table, CSV export. No dependencies. */
 (function(){
-const K=window.K={lang:localStorage.getItem('lang')||'ar',hooks:[]};
+const K=window.K={lang:localStorage.getItem('lang')||'en',hooks:[]};
 K.t=o=>typeof o==='string'?o:(o[K.lang]||o.en||'');
 K.$=(s,r)=>(r||document).querySelector(s);K.$$=(s,r)=>[...(r||document).querySelectorAll(s)];
 K.el=(tag,attrs,kids)=>{const e=document.createElement(tag);for(const k in attrs||{}){if(k==='html')e.innerHTML=attrs[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);else e.setAttribute(k,attrs[k])}(kids||[]).forEach(c=>e.append(c));return e};
